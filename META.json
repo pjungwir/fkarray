@@ -1,0 +1,32 @@
+{
+  "name": "fkarray",
+  "abstract": "Enforce referential integrity between arrays of foreign keys and their references",
+  "version": "1.0.0",
+  "maintainer": "Paul A. Jungwirth <pj@illuminatedcomputing.com>",
+  "license": "mit",
+  "provides": {
+    "fkarray": {
+      "abstract": "Enforce referential integrity between arrays of foreign keys and their references",
+      "file": "fkarray--1.0.0.sql",
+      "docfile": "README.md",
+      "version": "1.0.0"
+    }
+  },
+  "resources": {
+    "repository": {
+      "url": "git://github.com/pjungwir/fkarray.git",
+      "web": "https://github.com/pjungwir/fkarray",
+      "type": "git"
+    }
+  },
+  "generated_by": "Paul A. Jungwirth",
+  "meta-spec": {
+    "version": "1.0.0",
+    "url": "http://pgxn.org/meta/spec.txt"
+  },
+  "tags": [
+    "foreign key",
+    "arrays",
+    "referential integrity"
+  ]
+}

@@ -1,0 +1,5 @@
+comment = 'Enforce referential integrity between arrays of foreign keys and their references'
+default_version = '1.0.0'
+module_pathname = '$libdir/fkarray'
+relocatable = false
+trusted = true

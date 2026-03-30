@@ -1,0 +1,98 @@
+-- Test error conditions in fkarray_create
+-- Non-existent referencing table
+SELECT fkarray_create('public', 'nonexistent', 'col', 'public', 'colors', 'id');
+ERROR:  column "public.nonexistent.col" does not exist
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 58 at RAISE
+-- Non-existent referencing column
+SELECT fkarray_create('public', 'products', 'nonexistent', 'public', 'colors', 'id');
+ERROR:  column "public.products.nonexistent" does not exist
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 58 at RAISE
+-- Non-existent referenced table
+SELECT fkarray_create('public', 'products', 'color_ids', 'public', 'nonexistent', 'id');
+ERROR:  column "public.nonexistent.id" does not exist
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 92 at RAISE
+-- Non-existent referenced column
+SELECT fkarray_create('public', 'products', 'color_ids', 'public', 'colors', 'nonexistent');
+ERROR:  column "public.colors.nonexistent" does not exist
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 92 at RAISE
+-- Referencing column is not an array
+CREATE TABLE bad_fk (
+  id    serial PRIMARY KEY,
+  val   integer
+);
+SELECT fkarray_create('public', 'bad_fk', 'val', 'public', 'colors', 'id');
+ERROR:  column "public.bad_fk.val" is not an array type (got integer)
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 63 at RAISE
+-- Type mismatch
+CREATE TABLE bad_fk2 (
+  id    serial PRIMARY KEY,
+  vals  text[]
+);
+SELECT fkarray_create('public', 'bad_fk2', 'vals', 'public', 'colors', 'id');
+ERROR:  type mismatch: referencing array element type is text, but referenced column type is integer
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 97 at RAISE
+-- No unique index on referenced column
+CREATE TABLE no_unique (
+  id    integer,
+  val   integer
+);
+CREATE TABLE ref_no_unique (
+  id    serial PRIMARY KEY,
+  vals  integer[]
+);
+SELECT fkarray_create('public', 'ref_no_unique', 'vals', 'public', 'no_unique', 'id');
+ERROR:  column "public.no_unique.id" does not have a unique index
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 130 at RAISE
+-- Invalid on_delete value
+SELECT fkarray_create('public', 'products', 'color_ids', 'public', 'colors', 'id',
+                       '{"on_delete": "restrict"}');
+ERROR:  on_delete must be "no_action" or "cascade", got "restrict"
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 36 at RAISE
+-- Invalid on_update value
+SELECT fkarray_create('public', 'products', 'color_ids', 'public', 'colors', 'id',
+                       '{"on_update": "set_null"}');
+ERROR:  on_update must be "no_action" or "cascade", got "set_null"
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 39 at RAISE
+-- Unknown option key
+SELECT fkarray_create('public', 'products', 'color_ids', 'public', 'colors', 'id',
+                       '{"on_delete": "cascade", "bogus": true}');
+ERROR:  unknown option "bogus"
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 30 at RAISE
+-- Null parameters in fkarray_create
+SELECT fkarray_create(NULL, 'products', 'color_ids', 'public', 'colors', 'id');
+ERROR:  p_fk_schema must not be null
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 15 at RAISE
+SELECT fkarray_create('public', NULL, 'color_ids', 'public', 'colors', 'id');
+ERROR:  p_fk_table must not be null
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 16 at RAISE
+SELECT fkarray_create('public', 'products', NULL, 'public', 'colors', 'id');
+ERROR:  p_fk_col must not be null
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 17 at RAISE
+SELECT fkarray_create('public', 'products', 'color_ids', NULL, 'colors', 'id');
+ERROR:  p_pk_schema must not be null
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 18 at RAISE
+SELECT fkarray_create('public', 'products', 'color_ids', 'public', NULL, 'id');
+ERROR:  p_pk_table must not be null
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 19 at RAISE
+SELECT fkarray_create('public', 'products', 'color_ids', 'public', 'colors', NULL);
+ERROR:  p_pk_col must not be null
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 20 at RAISE
+-- Null parameters in fkarray_drop
+SELECT fkarray_drop(NULL, 'products', 'color_ids', 'public', 'colors', 'id');
+ERROR:  p_fk_schema must not be null
+CONTEXT:  PL/pgSQL function fkarray_drop(text,text,text,text,text,text,boolean) line 9 at RAISE
+SELECT fkarray_drop('public', NULL, 'color_ids', 'public', 'colors', 'id');
+ERROR:  p_fk_table must not be null
+CONTEXT:  PL/pgSQL function fkarray_drop(text,text,text,text,text,text,boolean) line 10 at RAISE
+SELECT fkarray_drop('public', 'products', NULL, 'public', 'colors', 'id');
+ERROR:  p_fk_col must not be null
+CONTEXT:  PL/pgSQL function fkarray_drop(text,text,text,text,text,text,boolean) line 11 at RAISE
+SELECT fkarray_drop('public', 'products', 'color_ids', NULL, 'colors', 'id');
+ERROR:  p_pk_schema must not be null
+CONTEXT:  PL/pgSQL function fkarray_drop(text,text,text,text,text,text,boolean) line 12 at RAISE
+SELECT fkarray_drop('public', 'products', 'color_ids', 'public', NULL, 'id');
+ERROR:  p_pk_table must not be null
+CONTEXT:  PL/pgSQL function fkarray_drop(text,text,text,text,text,text,boolean) line 13 at RAISE
+SELECT fkarray_drop('public', 'products', 'color_ids', 'public', 'colors', NULL);
+ERROR:  p_pk_col must not be null
+CONTEXT:  PL/pgSQL function fkarray_drop(text,text,text,text,text,text,boolean) line 14 at RAISE

@@ -1,0 +1,29 @@
+-- Test UPDATE on the referencing table
+-- Valid update
+UPDATE products SET color_ids = '{1,3}' WHERE name = 'shirt';
+SELECT name, color_ids FROM products WHERE name = 'shirt';
+ name  | color_ids 
+-------+-----------
+ shirt | {1,3}
+(1 row)
+
+-- Update to empty array is OK
+UPDATE products SET color_ids = '{}' WHERE name = 'pants';
+SELECT name, color_ids FROM products WHERE name = 'pants';
+ name  | color_ids 
+-------+-----------
+ pants | {}
+(1 row)
+
+-- Invalid update: references non-existent color
+UPDATE products SET color_ids = '{1,99}' WHERE name = 'shirt';
+ERROR:  insert or update on table "products" violates foreign key array constraint
+DETAIL:  Key (color_ids)={99} is not present in table "public.colors".
+-- Updating a non-array column should not trigger a check
+UPDATE products SET name = 'nice shirt' WHERE name = 'shirt';
+SELECT name, color_ids FROM products WHERE name = 'nice shirt';
+    name    | color_ids 
+------------+-----------
+ nice shirt | {1,3}
+(1 row)
+

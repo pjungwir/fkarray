@@ -1,0 +1,65 @@
+-- Test different column types
+-- Test with text type
+CREATE TABLE text_parents (
+  code  text PRIMARY KEY
+);
+CREATE TABLE text_children (
+  id      serial PRIMARY KEY,
+  codes   text[] NOT NULL DEFAULT '{}'
+);
+SELECT fkarray_create('public', 'text_children', 'codes', 'public', 'text_parents', 'code');
+ fkarray_create 
+----------------
+ 
+(1 row)
+
+INSERT INTO text_parents VALUES ('A'), ('B'), ('C');
+INSERT INTO text_children (codes) VALUES ('{A,B}');
+INSERT INTO text_children (codes) VALUES ('{A,Z}');  -- should fail
+ERROR:  insert or update on table "text_children" violates foreign key array constraint
+DETAIL:  Key (codes)={Z} is not present in table "public.text_parents".
+SELECT fkarray_drop('public', 'text_children', 'codes', 'public', 'text_parents', 'code');
+ fkarray_drop 
+--------------
+ 
+(1 row)
+
+-- Test cascade with text type
+CREATE TABLE text_children2 (
+  id      serial PRIMARY KEY,
+  codes   text[] NOT NULL DEFAULT '{}'
+);
+SELECT fkarray_create('public', 'text_children2', 'codes', 'public', 'text_parents', 'code',
+                       '{"on_delete": "cascade"}');
+ fkarray_create 
+----------------
+ 
+(1 row)
+
+INSERT INTO text_children2 (codes) VALUES ('{A,B}');
+DELETE FROM text_parents WHERE code = 'B';
+SELECT codes FROM text_children2;
+ codes 
+-------
+ {A}
+(1 row)
+
+SELECT fkarray_drop('public', 'text_children2', 'codes', 'public', 'text_parents', 'code');
+ fkarray_drop 
+--------------
+ 
+(1 row)
+
+-- Test with bigint (requires bigintarray, which conflicts with intarray)
+-- This just verifies the error message is helpful when bigintarray is not installed
+CREATE TABLE big_parents (
+  id    bigint PRIMARY KEY
+);
+CREATE TABLE big_children (
+  id      serial PRIMARY KEY,
+  parent_ids bigint[] NOT NULL DEFAULT '{}'
+);
+SELECT fkarray_create('public', 'big_children', 'parent_ids', 'public', 'big_parents', 'id');
+ERROR:  bigintarray extension is not installed
+HINT:  Run CREATE EXTENSION bigintarray;
+CONTEXT:  PL/pgSQL function fkarray_create(text,text,text,text,text,text,jsonb) line 109 at RAISE

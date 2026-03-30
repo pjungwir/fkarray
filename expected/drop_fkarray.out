@@ -1,0 +1,39 @@
+-- Test fkarray_drop
+-- Drop the constraint on products/colors
+SELECT fkarray_drop('public', 'products', 'color_ids', 'public', 'colors', 'id');
+ fkarray_drop 
+--------------
+ 
+(1 row)
+
+-- Verify triggers are gone
+SELECT count(*) FROM pg_trigger
+WHERE tgrelid = 'products'::regclass AND tgname LIKE 'fkarray_%';
+ count 
+-------
+     0
+(1 row)
+
+SELECT count(*) FROM pg_trigger
+WHERE tgrelid = 'colors'::regclass AND tgname LIKE 'fkarray_%';
+ count 
+-------
+     0
+(1 row)
+
+-- Now we can violate the constraint freely
+INSERT INTO products (name, color_ids) VALUES ('anything', '{999}');
+-- Drop again should fail
+SELECT fkarray_drop('public', 'products', 'color_ids', 'public', 'colors', 'id');
+ERROR:  trigger "fkarray_products_color_ids_colors_id_referencing" for table "products" does not exist
+CONTEXT:  SQL statement "DROP TRIGGER fkarray_products_color_ids_colors_id_referencing ON public.products"
+PL/pgSQL function fkarray_drop(text,text,text,text,text,text,boolean) line 24 at EXECUTE
+-- Drop with if_exists should succeed
+SELECT fkarray_drop('public', 'products', 'color_ids', 'public', 'colors', 'id', true);
+NOTICE:  trigger "fkarray_products_color_ids_colors_id_referencing" for relation "public.products" does not exist, skipping
+NOTICE:  trigger "fkarray_products_color_ids_colors_id_referenced" for relation "public.colors" does not exist, skipping
+ fkarray_drop 
+--------------
+ 
+(1 row)
+

@@ -1,0 +1,27 @@
+-- Test UPDATE on the referenced table (with no_action)
+-- Updating the PK of a referenced color should fail
+UPDATE colors SET id = 100 WHERE id = 1;
+ERROR:  update or delete on table "colors" violates foreign key array constraint on table "public.products"
+DETAIL:  Key (id)=(1) is still referenced from table "public.products".
+-- Updating the PK of an unreferenced color should succeed
+INSERT INTO colors VALUES (2, 'blue');
+UPDATE colors SET id = 20 WHERE id = 2;
+-- Verify
+SELECT * FROM colors ORDER BY id;
+ id | name  
+----+-------
+  1 | red
+  3 | green
+ 20 | blue
+(3 rows)
+
+-- Updating a non-PK column should be fine
+UPDATE colors SET name = 'crimson' WHERE id = 1;
+SELECT * FROM colors ORDER BY id;
+ id |  name   
+----+---------
+  1 | crimson
+  3 | green
+ 20 | blue
+(3 rows)
+
